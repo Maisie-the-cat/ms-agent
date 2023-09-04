@@ -1,5 +1,18 @@
-# ModelScope-Agent: Building Your Customizable Agent System with Open-source Large Language Models
+<h1> ModelScope-Agent: Building Your Customizable Agent System with Open-source Large Language Models</h1>
 
+<p align="center">
+    <br>
+    <img src="https://modelscope.oss-cn-beijing.aliyuncs.com/modelscope.gif" width="400"/>
+    <br>
+<p>
+
+<p align="center">
+<a href="https://modelscope.cn/home">Modelscope Hub</a>
+<br>
+        <a href="README_CN.md">中文</a>&nbsp ｜ &nbspEnglish
+</p>
+
+## Introduction
 **ModelScope-Agent**, a general and customizable agent framework for real-world applications, based on open-source LLMs as controllers. It provides a user-friendly system library that are:
 - **cutomizable and comprehensive framework**: customizable engine design to spanning over tool-use data collection, tool retrieval, tool registration, memory control, customized model training, and evaluation for practical real-world applications.
 - **opensourced LLMs as controllers**: support model training on multiple open-source LLMs of ModelScope Community
@@ -14,16 +27,26 @@ To equip the LLMs with tool-use abilities, a comprehensive framework has been pr
 To use modelscope-agent, all you need is to instantiate an `AgentExecutor` object, and use `run()` to execute your task.
 
 ```Python
+import os
+from modelscope.utils.config import Config
+from modelscope_agent.llm import LLMFactory
+from modelscope_agent.agent import AgentExecutor
+from modelscope_agent.prompt import MSPromptGenerator
 
-# instantiate llm
-model_name = 'modelscope-agent-qwen-7b'
+# get cfg from file, refer the example in config folder
+tool_cfg_file = os.getenv('TOOL_CONFIG_FILE')
+model_cfg_file = os.getenv('MODEL_CONFIG_FILE')
 model_cfg = Config.from_file(model_cfg_file)
+tool_cfg = Config.from_file(tool_cfg_file)
+
+# instantiation LLM
+model_name = 'modelscope-agent-qwen-7b'
 llm = LLMFactory.build_llm(model_name, model_cfg)
 
 # prompt generator
 prompt_generator = MSPromptGenerator()
 
-# instantiate agent
+# instantiation agent
 agent = AgentExecutor(llm, tool_cfg, prompt_generator=prompt_generator)
 
 ```
@@ -90,6 +113,11 @@ You can also use open-source LLM from ModelScope or Huggingface and inference lo
 
 ```Python
 # local llm cfg
+import os
+from modelscope.utils.config import Config
+from modelscope_agent.llm import LLMFactory
+from modelscope_agent.agent import AgentExecutor
+
 model_name = 'modelscope-agent-qwen-7b'
 model_cfg = {
     'modelscope-agent-qwen-7b':{
@@ -100,7 +128,10 @@ model_cfg = {
     }
 }
 
-llm = LocalLLM(model_name, model_cfg)
+tool_cfg_file = os.getenv('TOOL_CONFIG_FILE')
+tool_cfg = Config.from_file(tool_cfg_file)
+
+llm = LLMFactory(model_name, model_cfg)
 agent = AgentExecutor(llm, tool_cfg)
 ```
 
@@ -115,6 +146,10 @@ Also, you can custom your tools by inheriting base tool and define names, descri
 - Text-to-Speech Tool
 
 ```python
+from modelscope_agent.tools import ModelscopePipelineTool
+from modelscope.utils.constant import Tasks
+from modelscope_agent.output_wrapper import AudioWrapper
+
 class TexttoSpeechTool(ModelscopePipelineTool):
     default_model = 'damo/speech_sambert-hifigan_tts_zh-cn_16k'
     description = '文本转语音服务，将文字转换为自然而逼真的语音，可配置男声/女声'
@@ -147,6 +182,9 @@ class TexttoSpeechTool(ModelscopePipelineTool):
 - Text-Address Tool
 
 ```python
+from modelscope_agent.tools import ModelscopePipelineTool
+from modelscope.utils.constant import Tasks
+
 class TextAddressTool(ModelscopePipelineTool):
     default_model = 'damo/mgeo_geographic_elements_tagging_chinese_base'
     description = '地址解析服务，针对中文地址信息，识别出里面的元素，包括省、市、区、镇、社区、道路、路号、POI、楼栋号、户室号等'
