@@ -5,6 +5,7 @@ import re
 import json
 import markdown
 from gradio.components import Chatbot as ChatBotBase
+from gradio.events import Dependency
 
 ALREADY_CONVERTED_MARK = "<!-- ALREADY CONVERTED BY PARSER. -->"
 
@@ -43,8 +44,7 @@ class ChatBot(ChatBotBase):
             bot_message,
             extensions=[
                 'toc', 'extra', 'tables', 'markdown_katex', 'codehilite',
-                'mdx_truly_sane_lists', 'markdown_cjk_spacing.cjk_spacing',
-                'pymdownx.magiclink'
+                'markdown_cjk_spacing.cjk_spacing', 'pymdownx.magiclink'
             ],
             extension_configs={
                 'markdown_katex': {
