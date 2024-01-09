@@ -1,2 +1,0 @@
-from .custom_prompt import CustomPromptGenerator
-from .custom_prompt_zh import ZhCustomPromptGenerator
