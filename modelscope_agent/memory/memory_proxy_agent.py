@@ -2,17 +2,17 @@ from typing import Dict, List, Optional, Union
 
 import json
 import json5
-from modelscope_agent import Agent
+from modelscope_agent.agent import Agent
 from modelscope_agent.agents.gen_keyword import GenKeyword
 from modelscope_agent.llm.base import BaseChatModel
 from modelscope_agent.tools.similarity_search import (RefMaterialInput,
                                                       SimilaritySearch)
-from modelscope_agent.tools.storage import Storage
+from modelscope_agent.tools.storage import DocumentStorage
 
 from .base import FileStorageMemory
 
 
-class MemoryByAgent(Agent, FileStorageMemory):
+class MemoryProxyAgent(FileStorageMemory, Agent):
 
     def __init__(self,
                  function_list: Optional[List[Union[str, Dict]]] = None,
@@ -21,14 +21,14 @@ class MemoryByAgent(Agent, FileStorageMemory):
                  name: Optional[str] = None,
                  description: Optional[str] = None,
                  **kwargs):
-        super().__init__(
+        super(FileStorageMemory, self).__init__(
             function_list=function_list,
             llm=llm,
             name=name,
-            description=description)
+            description=description,
+            path=kwargs.get('memory_path', None))
 
-        self.db = Storage()
-        self.db.init(storage_path)
+        self.db = DocumentStorage(storage_path)
 
         self.search_tool = SimilaritySearch()
 

@@ -21,6 +21,7 @@ import matplotlib
 import PIL.Image
 from jupyter_client import BlockingKernelClient
 from modelscope_agent.tools.base import BaseTool, register_tool
+from modelscope_agent.utils.utils import extract_code
 
 WORK_DIR = os.getenv('CODE_INTERPRETER_WORK_DIR', '/tmp/ci_workspace')
 
@@ -33,33 +34,26 @@ app.launch_new_instance()
 """
 
 INIT_CODE_FILE = str(
-    Path(__file__).absolute().parent / 'code_interpreter_utils'
-    / 'code_interpreter_init_kernel.py')
+    Path(__file__).absolute().parent / 'code_interpreter_init_kernel.py')
 
 ALIB_FONT_FILE = str(
-    Path(__file__).absolute().parent / 'code_interpreter_utils'
-    / 'AlibabaPuHuiTi-3-45-Light.ttf')
+    Path(__file__).absolute().parent / 'AlibabaPuHuiTi-3-45-Light.ttf')
 
 _KERNEL_CLIENTS: Dict[int, BlockingKernelClient] = {}
 
 
 @register_tool('code_interpreter')
-class CodeInterpreterJupyter(BaseTool):
+class CodeInterpreter(BaseTool):
     """
         using jupyter kernel client to interpret python code,
         should not be used the other code interpreter tool at the same time
     """
-    description = '代码解释器，可用于执行Python代码。'
     name = 'code_interpreter'
-    parameters: list = [{
-        'name': 'code',
-        'description': '待执行的代码',
-        'required': True
-    }]
+    description = '代码解释器，可用于执行Python代码。 Enclose the code within triple backticks (`) at the beginning and end of the code.'  # noqa E501
+    parameters = [{'name': 'code', 'type': 'string', 'description': '待执行的代码'}]
 
     def __init__(self, cfg={}):
         super().__init__(cfg)
-        self.timeout = self.cfg.get('timeout', 30)
         self.image_server = self.cfg.get('image_server', False)
         self.kernel_clients: Dict[int, BlockingKernelClient] = {}
         atexit.register(self._kill_kernels)
@@ -251,13 +245,18 @@ class CodeInterpreterJupyter(BaseTool):
             result += 'The code executed successfully.'
         return result
 
-    def _local_call(self, *args, **kwargs):
-        code = self._handle_input_fallback(**kwargs)
+    def call(self, params: str, timeout: Optional[int] = 30, **kwargs) -> str:
+        params = self._verify_args(params)
+        if isinstance(params, dict):
+            code = params['code']
+        else:
+            code = extract_code(params)
+
         if not code.strip():
             return ''
 
-        if self.timeout:
-            code = f'_M6CountdownTimer.start({self.timeout})\n{code}'
+        if timeout:
+            code = f'_M6CountdownTimer.start({timeout})\n{code}'
 
         fixed_code = []
         for line in code.split('\n'):
@@ -268,10 +267,10 @@ class CodeInterpreterJupyter(BaseTool):
         fixed_code = '\n'.join(fixed_code)
         result = self._execute_code(self.kc, fixed_code)
 
-        if self.timeout:
+        if timeout:
             self._execute_code(self.kc, '_M6CountdownTimer.cancel()')
 
-        return {'result': result}
+        return result
 
     def _handle_input_fallback(self, **kwargs):
         """
